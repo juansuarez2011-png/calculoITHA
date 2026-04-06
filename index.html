@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SYNTRO ACADEMY v192.0 - Auditoría de Precisión Bioclimática</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --lima: #d9ed92; --verde: #52b69a; --cian: #168aad;
+            --azul: #184e77; --fondo: #05080a; --rojo: #ff4d4d;
+            --glass: rgba(24, 78, 119, 0.15);
+        }
+        body {
+            background: var(--fondo); color: #fff; font-family: 'Segoe UI', sans-serif;
+            margin: 0; padding: 10px; background: radial-gradient(circle at top right, #0a192f, #05080a);
+        }
+        /* Estética 3D y Neumorfismo */
+        .header-syntro {
+            display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+            border-bottom: 2px solid var(--cian); padding-bottom: 15px; margin-bottom: 20px; gap: 10px;
+        }
+        .logo-box { display: flex; align-items: center; gap: 12px; }
+        .logo-img { 
+            width: 50px; height: 50px; object-fit: contain; 
+            filter: drop-shadow(0 0 8px var(--cian)); 
+        }
+        
+        .glass-card {
+            background: var(--glass); backdrop-filter: blur(12px); border-radius: 15px;
+            border: 1px solid rgba(255,255,255,0.1); padding: 18px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.7); margin-bottom: 20px;
+        }
+        
+        .grid-main { display: grid; grid-template-columns: 1fr; gap: 20px; max-width: 1450px; margin: auto; }
+        @media (min-width: 992px) { .grid-main { grid-template-columns: 400px 1fr; } }
+        
+        .inv-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 20px; }
+        @media (min-width: 600px) { .inv-grid { grid-template-columns: repeat(4, 1fr); } }
+
+        .inv-item { 
+            background: rgba(0,0,0,0.5); padding: 15px; border-radius: 12px; 
+            text-align: center; border-bottom: 4px solid var(--cian);
+            box-shadow: inset 0 0 10px rgba(22, 138, 173, 0.2);
+        }
+        .inv-val { display: block; font-size: 1.5em; font-weight: 900; color: #fff; }
+        .inv-lab { font-size: 0.65em; text-transform: uppercase; color: var(--cian); letter-spacing: 1.5px; }
+
+        .m-stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-top: 25px; }
+        .m-card { background: rgba(0,0,0,0.4); padding: 12px; border-radius: 12px; text-align: center; border: 1px solid var(--azul); }
+        .m-val { font-size: 1.3em; font-weight: 800; color: var(--lima); }
+
+        .audit-box {
+            background: rgba(255,255,255,0.04); border-radius: 12px;
+            padding: 18px; margin-bottom: 15px; border-left: 6px solid var(--verde); font-size: 0.95em;
+        }
+        .recom-box {
+            background: linear-gradient(95deg, rgba(255, 77, 77, 0.15) 0%, rgba(5, 8, 10, 0.9) 100%);
+            border-left: 6px solid var(--rojo); padding: 18px; border-radius: 12px;
+        }
+
+        .btn-cargar {
+            background: var(--verde); border:none; padding: 12px 25px; border-radius: 10px;
+            color:#000; font-weight: 900; cursor: pointer; transition: all 0.4s; width: 100%;
+            box-shadow: 0 4px 15px rgba(82, 182, 154, 0.4); text-transform: uppercase;
+        }
+        .btn-cargar:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(82, 182, 154, 0.6); }
+
+        .table-ha {
+            width: 100%; border-collapse: collapse; margin-top: 20px; font-size: 0.85em;
+            background: rgba(0,0,0,0.3); border-radius: 10px; overflow: hidden;
+        }
+        .table-ha th { background: var(--azul); color: var(--lima); padding: 10px; text-align: left; }
+        .table-ha td { padding: 10px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+    </style>
+</head>
+<body>
+
+<div class="header-syntro">
+    <div class="logo-box">
+        <img src="https://juansuarez2011-png.github.io/logo.png/logo.png" alt="Logo Syntro" class="logo-img" onerror="this.src='https://via.placeholder.com/50?text=SA'">
+        <div>
+            <h1 style="margin:0; font-size: 1.3em; color: var(--lima); letter-spacing: 1px;">SYNTRO ACADEMY <small style="color: var(--cian); font-size: 0.6em;">v192.0</small></h1>
+            <div style="font-size: 0.75em; color: var(--cian); font-weight: bold; text-transform: uppercase;">Auditoría de Precisión Bioclimática</div>
+        </div>
+    </div>
+    <button class="btn-cargar" onclick="document.getElementById('fIn').click()">📥 CARGAR LANDSAT 9 (JSON)</button>
+    <input type="file" id="fIn" style="display:none" onchange="iniciarAuditoria(this)">
+</div>
+
+<div id="dashboard" style="display:none" class="grid-main">
+    <div class="glass-card">
+        <h3 style="text-align: center; color: var(--lima); margin-top:0; font-size: 1em; text-transform: uppercase;">Estructura Térmica (Has)</h3>
+        <div style="position: relative; width: 100%; max-width: 280px; margin: 20px auto;">
+            <canvas id="donaChart"></canvas>
+            <div style="position: absolute; top:50%; left:50%; transform: translate(-50%, -50%); text-align: center; width: 100%;">
+                <span id="txt_ha" style="font-size: 1.8em; font-weight: 900; text-shadow: 0 0 10px rgba(0,0,0,0.5);">--</span><br>
+                <small style="color: var(--cian); font-size: 0.7em; font-weight: bold;">HAS TOTALES</small>
+            </div>
+        </div>
+
+        <table class="table-ha">
+            <thead><tr><th>Zona Térmica</th><th>Superficie</th></tr></thead>
+            <tbody>
+                <tr><td>🟢 Confort (<72)</td><td id="ha_confort" style="font-weight: bold;">--</td></tr>
+                <tr><td>🟡 Moderado (72-79)</td><td id="ha_moderado" style="font-weight: bold;">--</td></tr>
+                <tr><td>🔵 Crítico (>80)</td><td id="ha_critico" style="font-weight: bold; color: var(--cian);">--</td></tr>
+            </tbody>
+        </table>
+        
+        <div class="m-stats">
+            <div class="m-card"><span class="m-val" id="res_ndvi">--</span><br><small class="inv-lab">NDVI PRO</small></div>
+            <div class="m-card"><span class="m-val" id="res_lst">--</span><br><small class="inv-lab">LST MÁX</small></div>
+            <div class="m-card"><span class="m-val" id="res_itha">--</span><br><small class="inv-lab">ITHA PRO</small></div>
+        </div>
+    </div>
+
+    <div>
+        <div class="glass-card">
+            <h3 style="margin:0 0 20px 0; color: var(--cian); font-size: 1.1em; text-transform: uppercase;">Inventario y Población</h3>
+            <div class="inv-grid">
+                <div class="inv-item"><span class="inv-lab">Vacas Ordeño</span><span class="inv-val" id="inv_v">0</span></div>
+                <div class="inv-item"><span class="inv-lab">Escoteras</span><span class="inv-val" id="inv_e">0</span></div>
+                <div class="inv-item"><span class="inv-lab">Mautos/Levante</span><span class="inv-val" id="inv_m">0</span></div>
+                <div class="inv-item"><span class="inv-lab">Crías/Becerros</span><span class="inv-val" id="inv_b">0</span></div>
+            </div>
+        </div>
+
+        <div class="glass-card">
+            <h3 style="margin:0 0 20px 0; color: var(--cian); font-size: 1.1em; text-transform: uppercase;">Resultados de Impacto Económico</h3>
+            <div class="audit-box">
+                <div style="color:var(--verde); font-weight:900; margin-bottom:8px; letter-spacing: 1px;">🥛 IMPACTO EN LECHE</div>
+                Pérdida Diaria: <b style="color: var(--rojo);" id="res_usd">--</b> USD | Déficit Total: <b id="res_kg">--</b> Kg/Día
+            </div>
+            <div class="audit-box" style="border-left-color: var(--cian);">
+                <div style="color:var(--cian); font-weight:900; margin-bottom:8px; letter-spacing: 1px;">🥩 IMPACTO EN CARNE</div>
+                Mautos: <b style="color: var(--rojo);" id="res_carne">--</b> g/Día | Becerros: <b id="res_bec">--</b> g/Día
+            </div>
+
+            <div class="recom-box">
+                <h4 style="margin:0 0 10px 0; color: var(--rojo); font-size: 0.85em; font-weight: 900;">🚩 DIAGNÓSTICO ESTRATÉGICO</h4>
+                <p id="res_txt" style="margin:0; font-size: 0.95em; line-height: 1.5;"></p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let chartInstance = null;
+
+function iniciarAuditoria(input) {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+        const d = JSON.parse(e.target.result);
+        document.getElementById('dashboard').style.display = 'grid';
+        
+        // Carga de Datos Dinámicos
+        document.getElementById('inv_v').innerText = d.lote_ordeno || "0";
+        document.getElementById('inv_e').innerText = d.lote_escoteras || "0";
+        document.getElementById('inv_m').innerText = d.lote_mautos || "0";
+        document.getElementById('inv_b').innerText = d.lote_becerros || "110";
+
+        document.getElementById('txt_ha').innerText = d.total_ha;
+        document.getElementById('res_ndvi').innerText = d.avg_ndvi || "0.42";
+        document.getElementById('res_lst').innerText = (d.avg_lst || 38.2).toFixed(1) + "°";
+        document.getElementById('res_itha').innerText = d.avg_itha || "81.5";
+
+        document.getElementById('ha_confort').innerText = d.confort + " Ha";
+        document.getElementById('ha_moderado').innerText = d.moderado + " Ha";
+        document.getElementById('ha_critico').innerText = d.critico + " Ha";
+
+        const mermaMautos = (d.critico > 50) ? 250 : 120;
+        const mermaBec = (d.critico > 50) ? 160 : 80;
+        
+        document.getElementById('res_carne').innerText = `-${mermaMautos}`;
+        document.getElementById('res_bec').innerText = `-${mermaBec}`;
+        document.getElementById('res_usd').innerText = `$${d.perdida_usd_diaria || "49.44"}`;
+        document.getElementById('res_kg').innerText = `${d.perdida_leche_kg || "319.20"}`;
+
+        document.getElementById('res_txt').innerHTML = `La Unidad <b>${d.finca}</b> presenta un estrés térmico Crítico. Con un precio de leche de <b>$0.45</b>, la merma detectada en las <b>${d.critico} Has</b> de alta reflectancia está causando una fuga de capital de <b>$${d.perdida_usd_diaria || "49.44"} USD diarios</b>.`;
+
+        // Gráfico Estilo Syntro
+        const ctx = document.getElementById('donaChart').getContext('2d');
+        if(chartInstance) chartInstance.destroy();
+        chartInstance = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Confort', 'Moderado', 'Crítico'],
+                datasets: [{
+                    data: [d.confort, d.moderado, d.critico],
+                    backgroundColor: ['#52b69a', '#d9ed92', '#168aad'],
+                    hoverOffset: 10,
+                    borderWidth: 0
+                }]
+            },
+            options: { 
+                cutout: '72%', 
+                plugins: { legend: { display: false } },
+                animation: { animateScale: true }
+            }
+        });
+    };
+    reader.readAsText(input.files[0]);
+}
+</script>
+</body>
+</html>
